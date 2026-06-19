@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { HallItem } from "@/types/db";
+import type { CheckCycle, HallItem } from "@/types/db";
+
+const CYCLE_LABEL: Record<CheckCycle, string> = {
+  daily: "매일",
+  weekly: "주간",
+};
 
 export default function HallItemsAdmin({
   initialItems,
@@ -18,6 +23,7 @@ export default function HallItemsAdmin({
   const [category, setCategory] = useState("");
   const [unit, setUnit] = useState("개");
   const [defaultQty, setDefaultQty] = useState(1);
+  const [cycle, setCycle] = useState<CheckCycle>("daily");
 
   const existingCategories = Array.from(
     new Set(initialItems.map((i) => i.category).filter(Boolean))
@@ -39,6 +45,7 @@ export default function HallItemsAdmin({
           category: category.trim(),
           unit: unit.trim(),
           default_order_qty: Math.max(1, defaultQty),
+          check_cycle: cycle,
         }),
       });
       if (!res.ok) {
@@ -125,6 +132,23 @@ export default function HallItemsAdmin({
               />
             </div>
           </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600">체크 주기</span>
+            {(["daily", "weekly"] as CheckCycle[]).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCycle(c)}
+                className={`flex-1 rounded-lg py-2 text-sm font-medium ${
+                  cycle === c
+                    ? "bg-gray-900 text-white"
+                    : "bg-gray-100 text-gray-600"
+                }`}
+              >
+                {c === "daily" ? "매일 체크" : "주간 체크"}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={add}
@@ -142,13 +166,39 @@ export default function HallItemsAdmin({
         {initialItems.map((item) => (
           <div key={item.id} className="flex items-center justify-between py-3">
             <div className={item.is_active ? "" : "opacity-40"}>
-              <p className="font-medium">{item.name}</p>
+              <p className="font-medium">
+                {item.name}
+                <span
+                  className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    (item.check_cycle ?? "daily") === "daily"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-amber-100 text-amber-700"
+                  }`}
+                >
+                  {CYCLE_LABEL[item.check_cycle ?? "daily"]}
+                </span>
+              </p>
               <p className="text-xs text-gray-600">
                 {item.category} · 기본 {item.default_order_qty}
                 {item.unit}
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  patch(item.id, {
+                    check_cycle:
+                      (item.check_cycle ?? "daily") === "daily"
+                        ? "weekly"
+                        : "daily",
+                  })
+                }
+                disabled={busy}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+              >
+                주기변경
+              </button>
               <button
                 type="button"
                 onClick={() => patch(item.id, { is_active: !item.is_active })}

@@ -37,6 +37,11 @@ export async function PATCH(
       return NextResponse.json({ error: "수량 오류" }, { status: 400 });
     update.default_order_qty = body.default_order_qty;
   }
+  if ("check_cycle" in body) {
+    if (body.check_cycle !== "daily" && body.check_cycle !== "weekly")
+      return NextResponse.json({ error: "주기 오류" }, { status: 400 });
+    update.check_cycle = body.check_cycle;
+  }
   if ("sort_order" in body) {
     if (typeof body.sort_order !== "number" || !Number.isFinite(body.sort_order))
       return NextResponse.json({ error: "순서 오류" }, { status: 400 });

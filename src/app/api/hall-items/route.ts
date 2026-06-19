@@ -16,7 +16,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  const { name, category, unit, default_order_qty } = body ?? {};
+  const { name, category, unit, default_order_qty, check_cycle } = body ?? {};
 
   if (
     typeof name !== "string" ||
@@ -31,6 +31,10 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json({ error: "잘못된 입력입니다" }, { status: 400 });
   }
+
+  // check_cycle은 선택 입력 — 없으면 'daily' 기본값
+  const cycle =
+    check_cycle === "weekly" || check_cycle === "daily" ? check_cycle : "daily";
 
   const supabase = getSupabaseAdmin();
 
@@ -48,6 +52,7 @@ export async function POST(request: Request) {
     category: category.trim(),
     unit: unit.trim(),
     default_order_qty,
+    check_cycle: cycle,
     sort_order: nextSort,
   });
 

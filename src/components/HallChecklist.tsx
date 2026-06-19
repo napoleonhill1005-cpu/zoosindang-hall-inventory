@@ -1,21 +1,35 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { HallItem, ShortageLine } from "@/types/db";
+import type { CheckCycle, HallItem, ShortageLine } from "@/types/db";
 import { buildShortageText } from "@/lib/kakao";
 
 export default function HallChecklist({ items }: { items: HallItem[] }) {
+  const [cycle, setCycle] = useState<CheckCycle>("daily");
+  const [activeCategory, setActiveCategory] = useState<string>("전체");
+  const [search, setSearch] = useState("");
+
+  // 현재 주기(매일/주간)에 속한 품목만
+  const cycleItems = useMemo(
+    () => items.filter((it) => (it.check_cycle ?? "daily") === cycle),
+    [items, cycle]
+  );
+
   const categories = useMemo(() => {
     const seen: string[] = [];
-    for (const it of items) {
+    for (const it of cycleItems) {
       const c = it.category || "기타";
       if (!seen.includes(c)) seen.push(c);
     }
     return seen;
-  }, [items]);
+  }, [cycleItems]);
 
-  const [activeCategory, setActiveCategory] = useState<string>("전체");
-  const [search, setSearch] = useState("");
+  function switchCycle(next: CheckCycle) {
+    setCycle(next);
+    setActiveCategory("전체");
+    setSearch("");
+  }
+
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [qty, setQty] = useState<Record<string, number>>(() =>
     Object.fromEntries(items.map((i) => [i.id, Math.max(1, i.default_order_qty)]))
@@ -31,7 +45,7 @@ export default function HallChecklist({ items }: { items: HallItem[] }) {
     return true;
   };
 
-  const visible = items.filter(matchesFilter);
+  const visible = cycleItems.filter(matchesFilter);
 
   // 표시용: 카테고리별 그룹 (현재 필터 적용)
   const grouped = useMemo(() => {
@@ -102,6 +116,27 @@ export default function HallChecklist({ items }: { items: HallItem[] }) {
 
   return (
     <div className="flex flex-col pb-28">
+      {/* 체크 주기 토글 */}
+      <div className="flex gap-2 px-4 pt-3">
+        {([
+          ["daily", "매일 체크"],
+          ["weekly", "주간 체크"],
+        ] as [CheckCycle, string][]).map(([c, label]) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => switchCycle(c)}
+            className={`flex-1 rounded-xl py-2.5 text-sm font-bold ${
+              cycle === c
+                ? "bg-gray-900 text-white"
+                : "bg-gray-100 text-gray-600"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className="px-4 pt-3">
         <input
           type="text"
